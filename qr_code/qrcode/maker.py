@@ -4,8 +4,8 @@ import hashlib
 import io
 import json
 import re
-from collections.abc import Mapping
-from typing import Any
+from collections.abc import Callable, Mapping
+from typing import Any, TypeVar
 
 from django.conf import settings
 from django.core.cache import caches
@@ -15,9 +15,11 @@ from django.utils.safestring import mark_safe
 import segno
 from pydantic import validate_call
 
-from qr_code.qrcode import PYDANTIC_CONFIG
+from qr_code.qrcode import PYDANTIC_CONFIG, constants
 from qr_code.qrcode.serve import make_qr_code_url
 from qr_code.qrcode.utils import QRCodeOptions
+
+T = TypeVar("T")
 
 
 @validate_call(config=PYDANTIC_CONFIG)
@@ -269,25 +271,61 @@ def get_or_make_cached_embedded_qr_code(
     :param cache_timeout: Cache timeout in seconds. Passing in `None` for timeout will cache the value forever. A timeout of 0 won’t cache the value.
     :return: See `make_embedded_qr_code`.
     """
+    url = make_qr_code_url(data=data, qr_code_options=qr_code_options, force_text=force_text, cache_enabled=True, url_signature_enabled=False)
+    # To simplify the logic, use the QR URL without a signature as the base for the cache key, and append the
+    # arguments that affect the generated markup but are not encoded in the URL (data URI for SVG, alt text and CSS
+    # classes).
+    return _get_or_make_cached(
+        ["qr", url, use_data_uri_for_svg, alt_text, class_names],
+        lambda: make_embedded_qr_code(
+            data=data,
+            qr_code_options=qr_code_options,
+            force_text=force_text,
+            use_data_uri_for_svg=use_data_uri_for_svg,
+            alt_text=alt_text,
+            class_names=class_names,
+        ),
+        cache_timeout,
+    )
+
+
+def get_or_make_cached_qr_code_image(
+    data: Any, qr_code_options: QRCodeOptions, force_text: bool = True, cache_timeout: None | float = DEFAULT_TIMEOUT
+) -> bytes:
+    """
+    Same as `make_qr_code_image`, but takes the image from the cache when it was already made for the same arguments (e.g., for an email or a
+    file). It raises an exception when the `QR_CODE_CACHE_ALIAS` setting is not set.
+
+    :param data: See `make_qr_code_image`.
+    :param qr_code_options: See `make_qr_code_image`.
+    :param force_text: See `make_qr_code_image`.
+    :param cache_timeout: Cache timeout in seconds. Passing in `None` for timeout will cache the value forever. A timeout of 0 won’t cache the value.
+    :return: See `make_qr_code_image`.
+    """
+    # The representation of the data tells text from bytes, which may not give the same QR code.
+    data_source = repr(str(data) if force_text else data)
+    return _get_or_make_cached(
+        ["qr_image", str(constants.QR_CODE_GENERATION_VERSION_DATE), data_source, force_text, _options_as_args(qr_code_options)],
+        lambda: make_qr_code_image(data, qr_code_options, force_text=force_text),
+        cache_timeout,
+    )
+
+
+def _get_or_make_cached(key_source: list, make: Callable[[], T], cache_timeout: None | float) -> T:
+    """Returns the value cached for `key_source`, a list of JSON serializable values, or makes the value and caches it."""
     cache_name = getattr(settings, "QR_CODE_CACHE_ALIAS", None)
     if not cache_name:
         raise RuntimeError("QR_CODE_CACHE_ALIAS must be set in settings.")
 
-    url = make_qr_code_url(data=data, qr_code_options=qr_code_options, force_text=force_text, cache_enabled=True, url_signature_enabled=False)
-    # To simplify the logic, use the QR URL without a signature as the base for the cache key, and append the
-    # arguments that affect the generated markup but are not encoded in the URL (data URI for SVG, alt text and CSS
-    # classes). JSON serialization keeps these values unambiguous (e.g., None vs. empty string). Ensure that the resulting
-    # key remains reasonably sized and contains only characters compatible with all relevant cache backends by using MD5 hash.
-    key_source = json.dumps(["qr", url, use_data_uri_for_svg, alt_text, class_names])
-    key = hashlib.md5(key_source.encode()).hexdigest()
+    # JSON serialization keeps the values unambiguous (e.g., None vs. empty string). Ensure that the resulting key remains
+    # reasonably sized and contains only characters compatible with all relevant cache backends by using MD5 hash.
+    key = hashlib.md5(json.dumps(key_source).encode()).hexdigest()
     cache = caches[cache_name]
-    qr_code = cache.get(key)
-    if qr_code is None:
-        qr_code = make_embedded_qr_code(data=data, qr_code_options=qr_code_options, force_text=force_text,
-                                        use_data_uri_for_svg=use_data_uri_for_svg, alt_text=alt_text,
-                                        class_names=class_names)
-        cache.set(key, qr_code, timeout=cache_timeout)
-    return qr_code
+    value = cache.get(key)
+    if value is None:
+        value = make()
+        cache.set(key, value, timeout=cache_timeout)
+    return value
 
 
 def make_qr_code_with_args(
