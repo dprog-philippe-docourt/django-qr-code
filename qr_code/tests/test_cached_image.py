@@ -72,6 +72,12 @@ class TestCachedQRCodeImage(SimpleTestCase):
                         make_qr_code_image(data, options, force_text=force_text),
                     )
 
+    def test_data_whose_content_is_unknown_is_refused(self):
+        for make in (get_or_make_cached_qr_code_image, get_or_make_cached_embedded_qr_code):
+            for data in ((part for part in ("A", "1")), ["A", "1"], None):
+                with self.subTest(make=make.__name__, data=data), self.assertRaises(TypeError):
+                    make(data, QRCodeOptions(), force_text=False)
+
     def test_any_type_of_size_and_color(self):
         for kwargs in ({"size": Decimal("2.5")}, {"size": 2.5}, {"size": "2.5"}, {"dark_color": (1, 2, 3, 128)}):
             with self.subTest(**kwargs):

@@ -309,8 +309,15 @@ def get_or_make_cached_qr_code_image(
 
 def _get_image_key_source(data: Any, qr_code_options: QRCodeOptions, force_text: bool) -> list:
     """Returns the values that an image of the given data depends on, for the key of the cache."""
+    if force_text:
+        content: Any = str(data)
+    elif isinstance(data, (str, bytes, bytearray, int)):
+        content = data
+    else:
+        # Segno accepts any iterable, but the representation of some of them (e.g., a generator) does not tell their content.
+        raise TypeError("Only text, bytes and integers can be cached when force_text is False.")
     # Text and bytes with the same content may not give the same QR code, nor the same alternative text.
-    data_source = [repr(str(data) if force_text else data), isinstance(data, bytes)]
+    data_source = [repr(content), isinstance(data, bytes)]
     return [str(constants.QR_CODE_GENERATION_VERSION_DATE), data_source, force_text, _options_as_args(qr_code_options)]
 
 
