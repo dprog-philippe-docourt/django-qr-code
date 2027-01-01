@@ -2,5 +2,4 @@ twine==7.0.0
 coverage==7.16.2
 mypy==1.19.1
 django-stubs==5.2.9
-recommonmark==0.7.1
 build==1.6.1

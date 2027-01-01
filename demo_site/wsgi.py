@@ -1,5 +1,5 @@
 """
-WSGI config for qr_code_demo project.
+WSGI config for demo_site project.
 
 It exposes the WSGI callable as a module-level variable named ``application``.
 
@@ -11,6 +11,6 @@ import os
 
 from django.core.wsgi import get_wsgi_application
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "qr_code_demo.settings")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "demo_site.settings")
 
 application = get_wsgi_application()

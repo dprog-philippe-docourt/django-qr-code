@@ -12,6 +12,7 @@
 ### Other changes
 * Create QR codes two to three times faster: the choice of the data mask, which takes most of the time in Segno, now rates whole lines instead of single modules. The generated QR codes do not change. This replaces a private function of Segno for the whole process, only for the releases of Segno it was compared to (1.6.0 to 1.6.6): any other release keeps its own function.
 * Upgrade the packages of the demo site (Brotli 1.2.1, which fixes CVE-2026-111497) and of the documentation (Sphinx, MyST-Parser, and docutils, which fixes CVE-2026-144963 and CVE-2026-144966). The package itself does not depend on them.
+* Fix the demo site: its WSGI module named settings that do not exist, and `scripts/run-demo-app.sh` required the former `docker-compose` command.
 
 ## 5.0.0 (2026-10-03)
 
