@@ -1,11 +1,12 @@
 """Tests of the functions that cache a QR code: the image alone, or its HTML markup."""
+from datetime import timedelta
 from decimal import Decimal
 from unittest import mock
 
 from django.core.cache import caches
 from django.test import SimpleTestCase, override_settings
 
-from qr_code.qrcode import maker
+from qr_code.qrcode import constants, maker
 from qr_code.qrcode.maker import (
     get_or_make_cached_embedded_qr_code,
     get_or_make_cached_qr_code_image,
@@ -72,10 +73,24 @@ class TestCachedQRCodeImage(SimpleTestCase):
                         make_qr_code_image(data, options, force_text=force_text),
                     )
 
+    def test_digits_have_their_own_markup_as_text_and_as_a_number(self):
+        expected = [make_embedded_qr_code("12345", QRCodeOptions(), force_text=force_text) for force_text in (True, False)]
+        self.assertNotEqual(*expected)
+        markups = [get_or_make_cached_embedded_qr_code("12345", QRCodeOptions(), force_text=force_text) for force_text in (True, False)]
+        self.assertEqual(markups, expected)
+
+    def test_image_is_made_again_when_the_generated_output_changes(self):
+        later = constants.QR_CODE_GENERATION_VERSION_DATE + timedelta(days=1)
+        with mock.patch.object(maker, "make_qr_code_image", wraps=make_qr_code_image) as make_image:
+            get_or_make_cached_qr_code_image(TEST_TEXT, QRCodeOptions())
+            with mock.patch.object(constants, "QR_CODE_GENERATION_VERSION_DATE", later):
+                get_or_make_cached_qr_code_image(TEST_TEXT, QRCodeOptions())
+        self.assertEqual(make_image.call_count, 2)
+
     def test_data_whose_content_is_unknown_is_refused(self):
         for make in (get_or_make_cached_qr_code_image, get_or_make_cached_embedded_qr_code):
             for data in ((part for part in ("A", "1")), ["A", "1"], None):
-                with self.subTest(make=make.__name__, data=data), self.assertRaises(TypeError):
+                with self.subTest(make=make.__name__, data=data), self.assertRaisesRegex(TypeError, "force_text"):
                     make(data, QRCodeOptions(), force_text=False)
 
     def test_any_type_of_size_and_color(self):
