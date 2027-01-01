@@ -11,7 +11,7 @@ This application depends on the [Segno QR Code generator](https://pypi.org/proje
 
 This app makes no usage of the Django models and therefore do not use any database.
 
-Only Python >= 3.10 is supported. The supported Django versions are 5.2 (LTS), 6.0 and 6.1 (Django 6.x requires Python >= 3.12).
+Only Python >= 3.10 is supported, and the tests run up to Python 3.15. The supported Django versions are 5.2 (LTS), 6.0 and 6.1 (Django 6.x requires Python >= 3.12, and Django itself supports Python 3.15 from version 6.1.3).
 
 ## Features
 
