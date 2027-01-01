@@ -1,5 +1,10 @@
 # Change Log
 
+## Unreleased
+
+### Other changes
+* Create QR codes two to three times faster: the choice of the data mask, which takes most of the time in Segno, now rates whole lines instead of single modules. The generated QR codes do not change. This replaces a private function of Segno for the whole process, only for the releases of Segno it was compared to (1.6.0 to 1.6.6): any other release keeps its own function.
+
 ## 5.0.0 (2026-10-03)
 
 ### Breaking changes
