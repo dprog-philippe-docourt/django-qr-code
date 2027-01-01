@@ -271,12 +271,8 @@ def get_or_make_cached_embedded_qr_code(
     :param cache_timeout: Cache timeout in seconds. Passing in `None` for timeout will cache the value forever. A timeout of 0 won’t cache the value.
     :return: See `make_embedded_qr_code`.
     """
-    url = make_qr_code_url(data=data, qr_code_options=qr_code_options, force_text=force_text, cache_enabled=True, url_signature_enabled=False)
-    # To simplify the logic, use the QR URL without a signature as the base for the cache key, and append the
-    # arguments that affect the generated markup but are not encoded in the URL (data URI for SVG, alt text and CSS
-    # classes).
     return _get_or_make_cached(
-        ["qr", url, use_data_uri_for_svg, alt_text, class_names],
+        ["qr", *_get_image_key_source(data, qr_code_options, force_text), use_data_uri_for_svg, alt_text, class_names],
         lambda: make_embedded_qr_code(
             data=data,
             qr_code_options=qr_code_options,
@@ -302,24 +298,30 @@ def get_or_make_cached_qr_code_image(
     :param cache_timeout: Cache timeout in seconds. Passing in `None` for timeout will cache the value forever. A timeout of 0 won’t cache the value.
     :return: See `make_qr_code_image`.
     """
-    # The representation of the data tells text from bytes, which may not give the same QR code.
-    data_source = repr(str(data) if force_text else data)
     return _get_or_make_cached(
-        ["qr_image", str(constants.QR_CODE_GENERATION_VERSION_DATE), data_source, force_text, _options_as_args(qr_code_options)],
+        ["qr_image", *_get_image_key_source(data, qr_code_options, force_text)],
         lambda: make_qr_code_image(data, qr_code_options, force_text=force_text),
         cache_timeout,
     )
 
 
+def _get_image_key_source(data: Any, qr_code_options: QRCodeOptions, force_text: bool) -> list:
+    """Returns the values that an image of the given data depends on, for the key of the cache."""
+    # Text and bytes with the same content may not give the same QR code, nor the same alternative text.
+    data_source = [repr(str(data) if force_text else data), isinstance(data, bytes)]
+    return [str(constants.QR_CODE_GENERATION_VERSION_DATE), data_source, force_text, _options_as_args(qr_code_options)]
+
+
 def _get_or_make_cached(key_source: list, make: Callable[[], T], cache_timeout: None | float) -> T:
-    """Returns the value cached for `key_source`, a list of JSON serializable values, or makes the value and caches it."""
+    """Returns the value cached for `key_source`, a list of values, or makes the value and caches it."""
     cache_name = getattr(settings, "QR_CODE_CACHE_ALIAS", None)
     if not cache_name:
         raise RuntimeError("QR_CODE_CACHE_ALIAS must be set in settings.")
 
-    # JSON serialization keeps the values unambiguous (e.g., None vs. empty string). Ensure that the resulting key remains
-    # reasonably sized and contains only characters compatible with all relevant cache backends by using MD5 hash.
-    key = hashlib.md5(json.dumps(key_source).encode()).hexdigest()
+    # JSON serialization keeps the values unambiguous (e.g., None vs. empty string). A value that JSON does not support is a Decimal size,
+    # which is the same size as its string. Ensure that the resulting key remains reasonably sized and contains only characters compatible
+    # with all relevant cache backends by using MD5 hash.
+    key = hashlib.md5(json.dumps(key_source, default=str).encode()).hexdigest()
     cache = caches[cache_name]
     value = cache.get(key)
     if value is None:

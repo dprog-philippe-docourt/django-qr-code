@@ -5,6 +5,9 @@
 ### New features
 * Add `get_or_make_cached_qr_code_image`, which caches the image alone (the bytes returned by `make_qr_code_image`), for instance to send a QR code in an email or to write it to a file.
 
+### Fixes
+* Fix `get_or_make_cached_embedded_qr_code` returning the QR code of other data when text and bytes with the same content are both cached (e.g., `b"x"` and `"x"`). The markup already in the cache is generated again once after the upgrade, since the cache key changed. The function no longer requires the URLs of the app.
+
 ## 5.0.0 (2026-10-03)
 
 ### Breaking changes
