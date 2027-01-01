@@ -1,6 +1,6 @@
 # Change Log
 
-## 5.1.0 (unreleased)
+## 5.1.0 (2027-01-02)
 
 ### New features
 * Add `get_or_make_cached_qr_code_image`, which caches the image alone (the bytes returned by `make_qr_code_image`), for instance to send a QR code in an email or to write it to a file.
