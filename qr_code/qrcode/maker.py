@@ -15,9 +15,11 @@ from django.utils.safestring import mark_safe
 import segno
 from pydantic import validate_call
 
-from qr_code.qrcode import PYDANTIC_CONFIG, constants
+from qr_code.qrcode import PYDANTIC_CONFIG, constants, segno_mask
 from qr_code.qrcode.serve import make_qr_code_url
 from qr_code.qrcode.utils import QRCodeOptions
+
+segno_mask.install()
 
 T = TypeVar("T")
 
