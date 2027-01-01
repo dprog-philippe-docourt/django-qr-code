@@ -26,7 +26,7 @@ echo "--- Computer: $(hostname) ($(uname -a), CPU: $(nproc --all)"
 echo "--- CPU: $(nproc --all)"
 echo "--- RAM: $(free -h)"
 
-python_versions=("3.10 3.11 3.12 3.13 3.14")
+python_versions=("3.10 3.11 3.12 3.13 3.14 3.15")
 # Supported Django versions, each with the minimum Python version it requires ("<Django version>:<minimum Python version>").
 django_versions=("5.2.17:3.10" "6.0.8:3.12" "6.1.1:3.12")
 

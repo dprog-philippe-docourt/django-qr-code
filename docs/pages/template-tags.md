@@ -536,6 +536,14 @@ Be aware that serving image files (which are generated on the fly) from a URL ca
 ### QR codes caching
 Caching QR codes reduces CPU usage, but the usage of `qr_url_from_text` (which caching depends on) increases the number of requests to the server (one request to serve the page containing the URL and another to request the image).
 
+In Python code, two functions of `qr_code.qrcode.maker` cache what they return in the cache declared with `QR_CODE_CACHE_ALIAS`, without any additional request: `get_or_make_cached_embedded_qr_code` for the HTML markup, and `get_or_make_cached_qr_code_image` for the image alone (e.g., for an email or a file):
+```python
+from qr_code.qrcode.maker import get_or_make_cached_qr_code_image
+from qr_code.qrcode.utils import QRCodeOptions
+
+png = get_or_make_cached_qr_code_image("Hello World!", QRCodeOptions(image_format="png"), cache_timeout=3600)
+```
+
 Moreover, be aware that the largest QR codes, in version 40 with a border of 4 modules and rendered in SVG format, have a size of ~800 KB.
 Be sure that your cache options are reasonable and can be supported by your server(s), especially for in-memory caching.
 

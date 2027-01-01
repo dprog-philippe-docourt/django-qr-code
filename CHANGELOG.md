@@ -1,6 +1,13 @@
 # Change Log
 
-## Unreleased
+## 5.1.0 (2027-01-02)
+
+### New features
+* Add `get_or_make_cached_qr_code_image`, which caches the image alone (the bytes returned by `make_qr_code_image`), for instance to send a QR code in an email or to write it to a file.
+* Add support for Python 3.15 (Django itself supports it from Django 6.1.3).
+
+### Fixes
+* Fix `get_or_make_cached_embedded_qr_code` returning the QR code of other data when text and bytes with the same content are both cached (e.g., `b"x"` and `"x"`). The markup already in the cache is generated again once after the upgrade, since the cache key changed. The function no longer requires the URLs of the app.
 
 ### Other changes
 * Create QR codes two to three times faster: the choice of the data mask, which takes most of the time in Segno, now rates whole lines instead of single modules. The generated QR codes do not change. This replaces a private function of Segno for the whole process, only for the releases of Segno it was compared to (1.6.0 to 1.6.6): any other release keeps its own function.
